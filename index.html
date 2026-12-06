@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Spend | AI Expense Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen">
+
+    <div class="max-w-6xl mx-auto py-8 px-6">
+        
+        <!-- Header -->
+        <header class="flex justify-between items-end mb-8 pb-4 border-b border-slate-200">
+            <div>
+                <h1 class="text-3xl font-extrabold text-indigo-600 tracking-tight">FinSight AI<span class="text-sm font-bold bg-indigo-100 text-indigo-700 px-2 py-1 rounded ml-2 align-middle">V2.0</span></h1>
+                <p class="text-sm text-slate-500 mt-1 font-medium">Predictive Financial Dashboard</p>
+            </div>
+            <div class="text-right">
+                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Lead Developer</p>
+                <p class="text-lg font-bold text-slate-700">Mridul</p>
+            </div>
+        </header>
+
+        <!-- Top Row: File Upload & Total -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 md:col-span-2 flex flex-col justify-center">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-bold text-slate-700">Data Synchronization</h2>
+                    <a href="/clear" class="text-xs text-red-500 hover:text-red-700 font-semibold border border-red-200 rounded px-2 py-1 bg-red-50">Clear Data</a>
+                </div>
+                
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages() %}
+                  {% if messages %}
+                    <div class="mb-4 text-sm font-semibold text-indigo-600">
+                        {% for message in messages %}
+                          <p>{{ message }}</p>
+                        {% endfor %}
+                    </div>
+                  {% endif %}
+                {% endwith %}
+
+                <form action="/upload" method="post" enctype="multipart/form-data" class="flex flex-col sm:flex-row items-center gap-4 w-full">
+                    <!-- FIX: accept=".csv, .pdf" allows both files now -->
+                    <input type="file" name="file" accept=".csv, .pdf" required 
+                           class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer border border-slate-200 rounded-lg p-1 bg-slate-50">
+                    <button type="submit" class="w-full sm:w-auto bg-indigo-600 text-white py-2 px-8 rounded-lg hover:bg-indigo-700 transition font-bold shadow-md shadow-indigo-200">Run AI Engine</button>
+                </form>
+            </div>
+
+            <div class="bg-gradient-to-br from-indigo-600 to-blue-700 p-6 rounded-xl shadow-md text-white flex flex-col justify-center relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-4 opacity-20">
+                    <svg class="w-16 h-16" fill="currentColor" viewBox="0 0 20 20"><path d="M2 10a8 8 0 018-8v8h8a8 8 0 11-16 0z"></path><path d="M12 2.252A8.014 8.014 0 0117.748 8H12V2.252z"></path></svg>
+                </div>
+                <h2 class="text-sm font-semibold text-indigo-100 uppercase tracking-wider mb-1 z-10">Total Period Spend</h2>
+                <p class="text-4xl font-extrabold z-10">₹{{ "%.2f"|format(total_spent) }}</p>
+            </div>
+        </div>
+
+        <!-- Main Dashboard -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Left Side: AI Insights Panel -->
+            <div class="lg:col-span-1 flex flex-col gap-4">
+                <h2 class="text-xl font-bold text-slate-800 flex items-center justify-between">
+                    <span class="flex items-center gap-2">
+                        <svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        AI Insights
+                    </span>
+                    <button onclick="resetFilters()" class="text-xs text-slate-400 hover:text-indigo-600 transition">Reset View</button>
+                </h2>
+                
+                {% for insight in insights %}
+                <!-- Clickable Insight Cards -->
+                <div class="p-5 rounded-xl border shadow-sm cursor-pointer hover:shadow-md transition-shadow
+                    {% if insight.type == 'roast' %} bg-orange-50 border-orange-200 
+                    {% elif insight.type == 'warning' %} bg-red-50 border-red-200
+                    {% elif insight.type == 'success' %} bg-green-50 border-green-200
+                    {% else %} bg-blue-50 border-blue-200 {% endif %}"
+                    onclick="filterTable('{{ insight.type }}')">
+                    
+                    <h3 class="font-bold mb-2 flex items-center gap-2
+                        {% if insight.type == 'roast' %} text-orange-800
+                        {% elif insight.type == 'warning' %} text-red-800
+                        {% elif insight.type == 'success' %} text-green-800
+                        {% else %} text-blue-800 {% endif %}">
+                        {{ insight.title }}
+                    </h3>
+                    <p class="text-sm leading-relaxed
+                        {% if insight.type == 'roast' %} text-orange-700
+                        {% elif insight.type == 'warning' %} text-red-700
+                        {% elif insight.type == 'success' %} text-green-700
+                        {% else %} text-blue-700 {% endif %}">
+                        {{ insight.message }}
+                    </p>
+                </div>
+                {% else %}
+                <div class="p-5 rounded-xl border border-slate-200 bg-white shadow-sm text-center">
+                    <p class="text-slate-400 text-sm">Upload a statement to generate AI insights.</p>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Right Side: Cleaned Data Table -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+                        <h2 class="text-lg font-bold text-slate-700">NLP Cleaned Transactions</h2>
+                        <span class="text-xs font-semibold text-slate-500 bg-white px-2 py-1 rounded border">Displaying processed entities</span>
+                    </div>
+                    
+                    <div class="overflow-x-auto max-h-[500px] overflow-y-auto">
+                        <table class="w-full text-left border-collapse" id="transactionTable">
+                            <thead class="sticky top-0 bg-slate-50 z-10">
+                                <tr class="text-slate-500 text-xs uppercase tracking-wider">
+                                    <th class="py-3 px-6 font-semibold border-b">Date</th>
+                                    <th class="py-3 px-6 font-semibold border-b">Cleaned Description</th>
+                                    <th class="py-3 px-6 font-semibold border-b">Category</th>
+                                    <th class="py-3 px-6 font-semibold text-right border-b">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-sm">
+                                {% for row in transactions %}
+                                <!-- ADDED data attributes for JS filtering -->
+                                <tr class="border-b border-slate-50 hover:bg-slate-50 transition" data-category="{{ row[2] }}" data-amount="{{ row[3] }}">
+                                    <td class="py-3 px-6 text-slate-500">{{ row[0] }}</td>
+                                    <td class="py-3 px-6 font-bold text-slate-700">{{ row[1] }}</td>
+                                    <td class="py-3 px-6">
+                                        <span class="px-3 py-1 rounded text-xs font-bold 
+                                            {% if row[2] == 'Food' %} bg-orange-100 text-orange-700 
+                                            {% elif row[2] == 'Subscription' %} bg-purple-100 text-purple-700 
+                                            {% elif row[2] == 'Transport' %} bg-green-100 text-green-700 
+                                            {% elif row[2] == 'Shopping' %} bg-pink-100 text-pink-700 
+                                            {% else %} bg-slate-100 text-slate-600 {% endif %}">
+                                            {{ row[2] }}
+                                        </span>
+                                    </td>
+                                    <td class="py-3 px-6 text-right font-bold text-slate-700">₹{{ "%.2f"|format(row[3]) }}</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="py-12 text-center text-slate-400">Waiting for data injection...</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Drill-Down Filter Script -->
+    <script>
+        function filterTable(filterType) {
+            const rows = document.querySelectorAll('#transactionTable tbody tr');
+            
+            // Reset all rows first
+            rows.forEach(row => {
+                row.style.display = ''; 
+            });
+
+            rows.forEach(row => {
+                // Ignore rows that don't have data attributes (like the "Waiting for data" row)
+                if (!row.hasAttribute('data-category')) return; 
+
+                const category = row.getAttribute('data-category');
+                const amount = parseFloat(row.getAttribute('data-amount'));
+                
+                let shouldShow = true;
+
+                if (filterType === 'roast') {
+                    // Show only Food category
+                    shouldShow = (category === 'Food');
+                } else if (filterType === 'insight') {
+                    // Show Micro-Leaks: Misc category under Rs 100
+                    shouldShow = (category === 'Miscellaneous' && amount <= 100);
+                } 
+                // 'warning' or 'success' will just show all rows
+                
+                if (!shouldShow) {
+                    row.style.display = 'none';
+                }
+            });
+        }
+
+        // Function to reset the table to show everything
+        function resetFilters() {
+            const rows = document.querySelectorAll('#transactionTable tbody tr');
+            rows.forEach(row => {
+                row.style.display = ''; 
+            });
+        }
+    </script>
+</body>
+</html>
